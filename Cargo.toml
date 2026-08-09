@@ -1,0 +1,40 @@
+[package]
+name = "airdrop-distributor"
+version = "0.1.0"
+description = "Merkle claim distributor with linear vesting for the minimum-balance airdrop"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "airdrop_distributor"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+# `init-if-needed` lets the first claim create the ClaimStatus account in the
+# same transaction, instead of forcing every recipient through a separate
+# "register" transaction first.
+#
+# Anchor gates it because a careless handler can be re-initialized by an
+# attacker. It is safe here for two reasons that must both stay true:
+#
+#   1. ClaimStatus is a PDA of (distributor, claimant) and `claimant` is a
+#      Signer, so a caller can only ever reach their own account.
+#   2. `claim` never assumes the account is fresh — it branches on
+#      `first_claim_at == 0` and re-checks the stored claimant otherwise, so a
+#      second call resumes rather than resets.
+#
+# Anything that changes either property has to drop this feature.
+anchor-lang = { version = "0.30.1", features = ["init-if-needed"] }
+anchor-spl = "0.30.1"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
